@@ -32,9 +32,11 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Parallel submodules checkout
+      - name: Submodules checkout
         shell: bash
-        run: git submodule update --depth 1 --init --recursive --jobs=$(($(nproc) * 4))
+        run: |
+          git submodule sync --recursive
+          git submodule update --init --recursive --depth 1 --jobs=4 || git submodule update --init --recursive --jobs=2
 
       - name: Configure ccache
         uses: hendrikmuhs/ccache-action@v1.2
