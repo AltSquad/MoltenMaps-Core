@@ -1,0 +1,57 @@
+name: MoltenMaps Android Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'android/**'
+      - '.github/workflows/moltenmaps-build.yml'
+
+env:
+  JAVA_HOME: /usr/lib/jvm/temurin-21-jdk-amd64
+  SKIP_MAP_DOWNLOAD: true
+
+jobs:
+  build-arm64:
+    name: Build MoltenMaps (FdroidDebug arm64)
+    runs-on: ubuntu-latest
+    concurrency:
+      group: moltenmaps-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - name: Install build tools and dependencies
+        shell: bash
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ninja-build             qt6-base-dev             qt6-declarative-dev             qt6-positioning-dev             libqt6svg6-dev             optipng             libfreetype-dev             libharfbuzz-dev             libxrandr-dev             libxinerama-dev             libxcursor-dev             libxi-dev             python3-pip             zlib1g-dev
+          pip install "protobuf<3.21" --break-system-packages
+
+      - name: Checkout sources
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Parallel submodules checkout
+        shell: bash
+        run: git submodule update --depth 1 --init --recursive --jobs=$(($(nproc) * 4))
+
+      - name: Configure ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: moltenmaps-fdroid-arm64
+
+      - name: Compile FdroidDebug arm64
+        shell: bash
+        working-directory: android
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+        run: ./gradlew -Parm64 assembleFdroidDebug
+
+      - name: Upload MoltenMaps APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MoltenMaps-FdroidDebug-arm64
+          path: android/app/build/outputs/apk/**/MoltenMaps-*.apk
+          if-no-files-found: warn
