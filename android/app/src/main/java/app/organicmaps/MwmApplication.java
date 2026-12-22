@@ -36,6 +36,7 @@ import app.organicmaps.sdk.util.ConnectionState;
 import app.organicmaps.sdk.util.log.Logger;
 import app.organicmaps.util.ThemeSwitcher;
 import app.organicmaps.util.Utils;
+import com.google.android.material.color.DynamicColors;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
 
@@ -129,6 +130,7 @@ public class MwmApplication extends Application implements Application.ActivityL
   public void onCreate()
   {
     super.onCreate();
+    DynamicColors.applyToActivitiesIfAvailable(this);
     Logger.i(TAG, "Initializing application");
 
     mIsCrashHandler = CrashHandlerUtils.isCrashHandler(this);
