@@ -64,9 +64,18 @@ jobs:
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
         run: |
+          set -o pipefail
           cmake --version
           ninja --version
-          ./gradlew -Parm64 assembleFdroidDebug
+          ./gradlew -Parm64 assembleFdroidDebug 2>&1 | tee ../build.log
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
 
       - name: Upload MoltenMaps APK
         uses: actions/upload-artifact@v4
